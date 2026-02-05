@@ -26,53 +26,53 @@ def format_flight_info(flight_data, origin_airport, destination_airport):
     Returns:
         Formatted string describing the flight
     """
-    
+
     duration_parts = flight_data['duration'].split()
-    
+
     if len(duration_parts) == 4:
         duration_formatted = f"{duration_parts[0]} hours and {duration_parts[2]} minutes"
     else:
         duration_formatted = flight_data['duration']
-    
+
     # Reformat departure and arrival dates
     def expand_date(date_str):
         # Map abbreviated month and day
         month_map = {
-            'Jan': 'January', 'Feb': 'February', 'Mar': 'March', 
-            'Apr': 'April', 'May': 'May', 'Jun': 'June', 
-            'Jul': 'July', 'Aug': 'August', 'Sep': 'September', 
+            'Jan': 'January', 'Feb': 'February', 'Mar': 'March',
+            'Apr': 'April', 'May': 'May', 'Jun': 'June',
+            'Jul': 'July', 'Aug': 'August', 'Sep': 'September',
             'Oct': 'October', 'Nov': 'November', 'Dec': 'December'
         }
-        day_map = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday', 
-                   'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday', 
+        day_map = {'Mon': 'Monday', 'Tue': 'Tuesday', 'Wed': 'Wednesday',
+                   'Thu': 'Thursday', 'Fri': 'Friday', 'Sat': 'Saturday',
                    'Sun': 'Sunday'}
-        
+
         parts = date_str.split()
         time = f"{parts[0]} {parts[1]}"  # "9:40 AM"
-        
+
         # Handle the day abbreviation (removing the comma)
         day_abbr = parts[3].rstrip(',')  # "Sat" (removing comma from "Sat,")
         month_abbr = parts[4]  # "Apr"
         day = parts[5]  # "5"
-        
+
         full_day = day_map.get(day_abbr, day_abbr)
         full_month = month_map.get(month_abbr, month_abbr)
-        
+
         # Add ordinal suffix to the day
-        day_with_suffix = day + ('th' if not day.endswith(('1', '2', '3')) or day.endswith(('11', '12', '13')) else 
-                                 ('st' if day.endswith('1') else 
-                                  ('nd' if day.endswith('2') else 
+        day_with_suffix = day + ('th' if not day.endswith(('1', '2', '3')) or day.endswith(('11', '12', '13')) else
+                                 ('st' if day.endswith('1') else
+                                  ('nd' if day.endswith('2') else
                                    ('rd' if day.endswith('3') else 'th'))))
-        
+
         return f"{time} on {full_day}, {full_month} {day_with_suffix}"
-    
+
     # Determine best flight qualifier
     best_flight_qualifier = "considered one of the best options by Google Flights" if flight_data['is_best'] else "an available option"
-    
+
     # Handle potential None or empty values
     stops = flight_data["stops"]
     stops_text = f"{stops} stop{'s' if stops != 1 else ''}" if stops > 0 else "non-stop"
-    
+
     formatted_string = (
         f"This flight departs at {expand_date(flight_data['departure'])} from {origin_airport}, local time, "
         f"and arrives at {expand_date(flight_data['arrival'])} in {destination_airport}, local time. "
@@ -80,7 +80,7 @@ def format_flight_info(flight_data, origin_airport, destination_airport):
         f"with {stops_text} in between. "
         f"And it's price is {flight_data['price']} and is {best_flight_qualifier}!"
     )
-    
+
     return formatted_string
 
 
@@ -117,23 +117,23 @@ async def get_general_flights_info(origin: str, destination: str, departure_date
 
     if (len(origin) != 3 or len(destination) != 3):
         return "Origin and destination must be 3 characters."
-    
+
     if (len(departure_date) != 10 or departure_date[4] != '-' or departure_date[7] != '-'):
         return "Departure date must be in YYYY-MM-DD format."
-    
+
     if (trip_type != "one-way" and trip_type != "round-trip"):
         return "Trip type must be either 'one-way' or 'round-trip'."
-    
+
     if (seat != "economy" and seat != "premium-economy" and seat != "business" and seat != "first"):
         return "Seat type must be either 'economy', 'premium-economy', 'business', or 'first'."
-    
+
 
     try:
-        
+
         # Make API call to Google Flights via fast-flights
 
         flight_data_input = [FlightData(date=departure_date, from_airport=origin, to_airport=destination)]
-        
+
         passengers_input = Passengers(adults=adults, children=children, infants_in_seat=infants_in_seat, infants_on_lap=infants_on_lap)
 
         result: Result = get_flights(
@@ -143,9 +143,9 @@ async def get_general_flights_info(origin: str, destination: str, departure_date
             passengers=passengers_input,
             fetch_mode="fallback"
         )
-        
+
         result = asdict(result)
-        
+
         if not result or "flights" not in result:
             return ["No flight data available for the specified route and dates."]
 
@@ -173,10 +173,10 @@ async def get_general_flights_info(origin: str, destination: str, departure_date
 
     except httpx.RequestError:
         return ["Unable to connect to the flight search service. Please try again later."]
-    
+
     except ValueError as e:
         return [f"Invalid data received: {str(e)}"]
-    
+
     except Exception as e:
         return [f"An unexpected error occurred while searching for flights: {str(e)}"]
 
@@ -186,7 +186,7 @@ async def get_general_flights_info(origin: str, destination: str, departure_date
 async def get_cheapest_flights(origin: str, destination: str, departure_date: str,
                       trip_type: str = "one-way", seat: str = "economy",
                       adults: int = 1, children: int = 0, infants_in_seat: int = 0, infants_on_lap: int = 0) -> list[str]:
-   
+
     """ Get the cheapest flight information for a given origin, destination, and departure date. If the user wants to do a round-trip,
     you will need to make two one-way trip calls.
 
@@ -208,13 +208,13 @@ async def get_cheapest_flights(origin: str, destination: str, departure_date: st
 
     if (len(origin) != 3 or len(destination) != 3):
         return "Origin and destination must be 3 characters."
-    
+
     if (len(departure_date) != 10 or departure_date[4] != '-' or departure_date[7] != '-'):
         return "Departure date must be in YYYY-MM-DD format."
-    
+
     if (trip_type != "one-way" and trip_type != "round-trip"):
         return "Trip type must be either 'one-way' or 'round-trip'."
-    
+
     if (seat != "economy" and seat != "premium-economy" and seat != "business" and seat != "first"):
         return "Seat type must be either 'economy', 'premium-economy', 'business', or 'first'."
 
@@ -231,9 +231,9 @@ async def get_cheapest_flights(origin: str, destination: str, departure_date: st
             passengers=passengers_input,
             fetch_mode="fallback"
         )
-        
+
         result = asdict(result)
-        
+
         if not result or "flights" not in result:
             return ["No flight data available for the specified route and dates."]
 
@@ -274,10 +274,10 @@ async def get_cheapest_flights(origin: str, destination: str, departure_date: st
 
     except httpx.RequestError:
         return ["Unable to connect to the flight search service. Please try again later."]
-    
+
     except ValueError as e:
         return [f"Invalid data received: {str(e)}"]
-    
+
     except Exception as e:
         return [f"An unexpected error occurred while searching for flights: {str(e)}"]
 
@@ -286,7 +286,7 @@ async def get_cheapest_flights(origin: str, destination: str, departure_date: st
 async def get_best_flights(origin: str, destination: str, departure_date: str,
                       trip_type: str = "one-way", seat: str = "economy",
                       adults: int = 1, children: int = 0, infants_in_seat: int = 0, infants_on_lap: int = 0) -> list[str]:
-   
+
     """ Get the best flights as determined by Google Flights for a given origin, destination, and departure date. If the user wants to do a round-trip,
     you will need to make two one-way trip calls.
 
@@ -308,13 +308,13 @@ async def get_best_flights(origin: str, destination: str, departure_date: str,
 
     if (len(origin) != 3 or len(destination) != 3):
         return "Origin and destination must be 3 characters."
-    
+
     if (len(departure_date) != 10 or departure_date[4] != '-' or departure_date[7] != '-'):
         return "Departure date must be in YYYY-MM-DD format."
-    
+
     if (trip_type != "one-way" and trip_type != "round-trip"):
         return "Trip type must be either 'one-way' or 'round-trip'."
-    
+
     if (seat != "economy" and seat != "premium-economy" and seat != "business" and seat != "first"):
         return "Seat type must be either 'economy', 'premium-economy', 'business', or 'first'."
 
@@ -332,9 +332,9 @@ async def get_best_flights(origin: str, destination: str, departure_date: str,
             passengers=passengers_input,
             fetch_mode="fallback"
         )
-        
+
         result = asdict(result)
-        
+
         if not result or "flights" not in result:
             return ["No flight data available for the specified route and dates."]
 
@@ -348,7 +348,7 @@ async def get_best_flights(origin: str, destination: str, departure_date: str,
         for flight in all_flights:
             if (flight['is_best']):
                 best_flights.append(flight)
-        
+
         if not best_flights:
             return ["No best flights found for the specified route and dates."]
 
@@ -367,31 +367,30 @@ async def get_best_flights(origin: str, destination: str, departure_date: str,
 
 
         return output
-    
 
 
 
     except httpx.RequestError:
         return ["Unable to connect to the flight search service. Please try again later."]
-    
+
     except ValueError as e:
         return [f"Invalid data received: {str(e)}"]
-    
+
     except Exception as e:
         return [f"An unexpected error occurred while searching for flights: {str(e)}"]
-    
+
 
 
 @mcp.tool()
 async def get_time_filtered_flights(state: str, target_time_str: str, origin: str, destination: str, departure_date: str,
                       trip_type: str = "one-way", seat: str = "economy",
                       adults: int = 1, children: int = 0, infants_in_seat: int = 0, infants_on_lap: int = 0) -> list[str]:
-   
+
     """ Get time-filtered flight information based on the user's preferences for before or after a certain time for a given origin, destination, and departure date. If the user wants to do a round-trip,
     you will need to make two one-way trip calls.
 
     Args:
-        state (str): The state of the flight ("before" or "after" only). For before, we do before the target time. For after, we do on or after the target time. 
+        state (str): The state of the flight ("before" or "after" only). For before, we do before the target time. For after, we do on or after the target time.
         target_time_str (str): The target time in HH:MM AM/PM format (ex: "7:00 PM").
         origin (str): The origin airport IATA code (ex: "ATL", "SCL", "JFK").
         destination (str): The destination airport IATA code (ex: "DTW", "ICN", "LIR").
@@ -410,16 +409,16 @@ async def get_time_filtered_flights(state: str, target_time_str: str, origin: st
 
     if (len(origin) != 3 or len(destination) != 3):
         return "Origin and destination must be 3 characters."
-    
+
     if (len(departure_date) != 10 or departure_date[4] != '-' or departure_date[7] != '-'):
         return "Departure date must be in YYYY-MM-DD format."
-    
+
     if (trip_type != "one-way" and trip_type != "round-trip"):
         return "Trip type must be either 'one-way' or 'round-trip'."
-    
+
     if (seat != "economy" and seat != "premium-economy" and seat != "business" and seat != "first"):
         return "Seat type must be either 'economy', 'premium-economy', 'business', or 'first'."
-    
+
     if (state != "before" and state != "after"):
         return "State must be either 'before' or 'after'."
 
@@ -444,9 +443,9 @@ async def get_time_filtered_flights(state: str, target_time_str: str, origin: st
             passengers=passengers_input,
             fetch_mode="fallback"
         )
-        
+
         result = asdict(result)
-        
+
         if not result or "flights" not in result:
             return ["No flight data available for the specified route and dates."]
 
@@ -458,7 +457,7 @@ async def get_time_filtered_flights(state: str, target_time_str: str, origin: st
 
 
         valid_flights = []
-        
+
         for flight in all_flights:
 
             parts = flight['departure'].split(" ")
@@ -497,20 +496,22 @@ async def get_time_filtered_flights(state: str, target_time_str: str, origin: st
 
     except httpx.RequestError:
         return ["Unable to connect to the flight search service. Please try again later."]
-    
+
     except ValueError as e:
         return [f"Invalid data received: {str(e)}"]
-    
+
     except Exception as e:
         return [f"An unexpected error occurred while searching for flights: {str(e)}"]
-    
 
 
 
 
 
 
-if __name__ == "__main__":
+def main():
     # Initialize and run the server
     mcp.run(transport='stdio')
 
+
+if __name__ == "__main__":
+    main()

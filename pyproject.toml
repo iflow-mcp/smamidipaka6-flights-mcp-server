@@ -1,11 +1,21 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
-name = "google-flights-mcp-server"
+name = "iflow-mcp_smamidipaka6-google-flights-mcp-server"
 version = "0.1.0"
 description = "Google Flights MCP Server !!"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.11"
 dependencies = [
     "fast-flights>=2.2",
     "httpx>=0.28.1",
     "mcp[cli]>=1.3.0",
 ]
+
+[project.scripts]
+flights-mcp = "flights:main"
+
+[tool.setuptools]
+py-modules = ["flights"]
